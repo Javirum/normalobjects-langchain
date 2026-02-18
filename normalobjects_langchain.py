@@ -5,8 +5,9 @@ from langchain.agents import AgentExecutor, create_openai_tools_agent
 from langchain.tools import tool
 from langchain.prompts import ChatPromptTemplate, MessagesPlaceholder
 from typing import List, Dict
-from tools import consult_demogorgon, check_hawkins_records, cast_interdimensional_spell, gather_party_wisdom, consult_eleven, tools
+from tools import consult_demogorgon, check_hawkins_records, cast_interdimensional_spell, gather_party_wisdom, consult_eleven, mind_flayer_intel, tools
 from tool_tracker import ToolUsageTracker
+from environmental_impact import EnvironmentalImpactCalculator
  
 load_dotenv()
  
@@ -19,7 +20,7 @@ llm = ChatOpenAI(
     temperature=0.7
 )
 
-tools = [consult_demogorgon, check_hawkins_records, cast_interdimensional_spell, gather_party_wisdom, consult_eleven]
+tools = [consult_demogorgon, check_hawkins_records, cast_interdimensional_spell, gather_party_wisdom, consult_eleven, mind_flayer_intel]
 
 prompt = ChatPromptTemplate.from_messages([
     ("system", "You are a helpful assistant that investigates complaints about the Upside Down from Stranger Things. Use the available tools to research and respond to complaints."),
@@ -67,6 +68,9 @@ stats = tracker.get_statistics()
 print(f"Total tool calls: {stats['total_tool_calls']}")
 print(f"Tool usage counts: {stats['tool_counts']}")
 print(f"Most used tool: {stats['most_used']}")
+
+impact_calculator = EnvironmentalImpactCalculator(model="gpt-4o-mini")
+impact_calculator.print_report(tracker.prompt_tokens, tracker.completion_tokens, tracker.llm_calls)
 
 print("\n=== Logged Solutions ===")
 for i, sol in enumerate(stats["solutions"], 1):

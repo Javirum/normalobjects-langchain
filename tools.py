@@ -1,7 +1,13 @@
+import os
+from dotenv import load_dotenv
 from langchain.tools import tool
+from langchain_openai import ChatOpenAI
+from langchain.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
 from typing import Literal, Optional
 from enum import Enum
+
+load_dotenv()
 
 @tool
 def consult_demogorgon(complaint: str) -> str:
@@ -192,13 +198,65 @@ def consult_eleven(situation: str, power_type: PowerType, emotional_state: str, 
     status = f"\n\n[Power Assessment: {power_type.value} at {intensity} intensity | Emotional state: {emotional_state} | Nosebleed risk: {'YES' if nosebleed_risk else 'no'}]"
     return response + status
 
+class MindFlayerInput(BaseModel):
+    """Input schema for the Mind Flayer intelligence report."""
+    subject: str = Field(description="The subject to analyze (creature, event, location, or phenomenon)")
+    urgency: Literal["low", "medium", "critical"] = Field(
+        description="How urgent the threat level is"
+    )
+    include_countermeasures: bool = Field(
+        default=True,
+        description="Whether to include recommended countermeasures"
+    )
+
+@tool(args_schema=MindFlayerInput)
+def mind_flayer_intel(subject: str, urgency: str, include_countermeasures: bool = True) -> str:
+    """Generate a classified intelligence report about Upside Down threats by analyzing them through the Mind Flayer's hive mind.
+
+    This tool uses an internal LLM to produce detailed, creative intelligence
+    reports about threats from the Upside Down. It roleplays as a Hawkins Lab
+    analyst who has tapped into the Mind Flayer's hive mind network.
+
+    Args:
+        subject: The subject to analyze
+        urgency: How urgent the threat level is
+        include_countermeasures: Whether to include recommended countermeasures
+    """
+    analyst_llm = ChatOpenAI(model="gpt-4o-mini", temperature=0.9)
+
+    countermeasure_instruction = ""
+    if include_countermeasures:
+        countermeasure_instruction = "Include a 'COUNTERMEASURES' section with 2-3 creative but plausible recommendations."
+
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", """You are Dr. Owens, a classified Hawkins National Laboratory analyst.
+You have partial access to the Mind Flayer's hive mind through a contained psychic link.
+Write a brief classified intelligence report (150 words max) in a military/scientific tone.
+Include sections: THREAT ASSESSMENT, HIVE MIND INTEL.
+{countermeasure_instruction}
+Urgency level: {urgency}
+Keep it immersive and in-character. Reference Stranger Things lore naturally."""),
+        ("human", "Generate an intel report on: {subject}")
+    ])
+
+    chain = prompt | analyst_llm
+    result = chain.invoke({
+        "subject": subject,
+        "urgency": urgency,
+        "countermeasure_instruction": countermeasure_instruction
+    })
+
+    header = f"\n{'='*50}\nCLASSIFIED — HAWKINS LAB — URGENCY: {urgency.upper()}\n{'='*50}\n"
+    return header + result.content # type: ignore
+
 # Create list of tools
 tools = [
     consult_demogorgon,
     check_hawkins_records,
     cast_interdimensional_spell,
     gather_party_wisdom,
-    consult_eleven
+    consult_eleven,
+    mind_flayer_intel
 ]
 
 print(f"Created {len(tools)} creative tools:")

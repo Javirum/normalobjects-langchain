@@ -8,6 +8,10 @@ class ToolUsageTracker(BaseCallbackHandler):
         self.tool_sequences = []
         self.solutions = []
         self._current_input = None
+        self.prompt_tokens = 0
+        self.completion_tokens = 0
+        self.total_tokens = 0
+        self.llm_calls = 0
 
     def on_chain_start(self, serialized, inputs, **kwargs):
         """Capture the complaint input when the chain starts"""
@@ -22,6 +26,15 @@ class ToolUsageTracker(BaseCallbackHandler):
                 "solution": outputs["output"],
             })
             self._current_input = None
+
+    def on_llm_end(self, response, **kwargs):
+        """Track token usage after each LLM call"""
+        self.llm_calls += 1
+        if response.llm_output:
+            usage = response.llm_output.get("token_usage", {})
+            self.prompt_tokens += usage.get("prompt_tokens", 0)
+            self.completion_tokens += usage.get("completion_tokens", 0)
+            self.total_tokens += usage.get("total_tokens", 0)
 
     def on_tool_start(self, serialized, input_str, **kwargs):
         """Called automatically when a tool starts running"""
@@ -41,7 +54,7 @@ class ToolUsageTracker(BaseCallbackHandler):
             "tool_counts": self.usage_count,
             "most_used": max(self.usage_count.items(), key=lambda x: x[1])[0] if self.usage_count else None,
             "tool_sequences": self.tool_sequences,
-            "solutions": self.solutions
+            "solutions": self.solutions,
         }
 
 # Example: Analyze tool usage
