@@ -6,6 +6,22 @@ class ToolUsageTracker(BaseCallbackHandler):
     def __init__(self):
         self.usage_count = {tool.name: 0 for tool in tools}
         self.tool_sequences = []
+        self.solutions = []
+        self._current_input = None
+
+    def on_chain_start(self, serialized, inputs, **kwargs):
+        """Capture the complaint input when the chain starts"""
+        if "input" in inputs:
+            self._current_input = inputs["input"]
+
+    def on_chain_end(self, outputs, **kwargs):
+        """Called automatically when the agent finishes a response"""
+        if "output" in outputs and self._current_input:
+            self.solutions.append({
+                "complaint": self._current_input,
+                "solution": outputs["output"],
+            })
+            self._current_input = None
 
     def on_tool_start(self, serialized, input_str, **kwargs):
         """Called automatically when a tool starts running"""
@@ -24,7 +40,8 @@ class ToolUsageTracker(BaseCallbackHandler):
             "total_tool_calls": sum(self.usage_count.values()),
             "tool_counts": self.usage_count,
             "most_used": max(self.usage_count.items(), key=lambda x: x[1])[0] if self.usage_count else None,
-            "tool_sequences": self.tool_sequences
+            "tool_sequences": self.tool_sequences,
+            "solutions": self.solutions
         }
 
 # Example: Analyze tool usage

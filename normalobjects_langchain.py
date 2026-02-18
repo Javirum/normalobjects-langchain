@@ -5,7 +5,7 @@ from langchain.agents import AgentExecutor, create_openai_tools_agent
 from langchain.tools import tool
 from langchain.prompts import ChatPromptTemplate, MessagesPlaceholder
 from typing import List, Dict
-from tools import consult_demogorgon, check_hawkins_records, cast_interdimensional_spell, gather_party_wisdom, tools
+from tools import consult_demogorgon, check_hawkins_records, cast_interdimensional_spell, gather_party_wisdom, consult_eleven, tools
 from tool_tracker import ToolUsageTracker
  
 load_dotenv()
@@ -19,7 +19,7 @@ llm = ChatOpenAI(
     temperature=0.7
 )
 
-tools = [consult_demogorgon, check_hawkins_records, cast_interdimensional_spell, gather_party_wisdom]
+tools = [consult_demogorgon, check_hawkins_records, cast_interdimensional_spell, gather_party_wisdom, consult_eleven]
 
 prompt = ChatPromptTemplate.from_messages([
     ("system", "You are a helpful assistant that investigates complaints about the Upside Down from Stranger Things. Use the available tools to research and respond to complaints."),
@@ -43,6 +43,9 @@ complaints = [
     "The portal opens on different days—is there a schedule?",
     "Why can some psychics see the Downside Up and others can't?",
     "Why do creatures and power lines react so strangely together?",
+    "A Demogorgon is loose in Hawkins Lab — can Eleven stop it with her powers?",
+    "There's a new portal opening at the school and it won't close. Can Eleven seal it?",
+    "Someone is trapped in the Upside Down — can Eleven locate them with remote viewing?",
 ]
 
 def handle_complaint(complaint: str) -> str:
@@ -54,7 +57,7 @@ def handle_complaint(complaint: str) -> str:
     return result["output"]
 
 print("Testing agent with sample complaints...\n")
-for complaint in complaints[:2]:
+for complaint in complaints[4:]:
     response = handle_complaint(complaint)
     print(f"\nRESPONSE: {response}\n")
 
@@ -64,3 +67,9 @@ stats = tracker.get_statistics()
 print(f"Total tool calls: {stats['total_tool_calls']}")
 print(f"Tool usage counts: {stats['tool_counts']}")
 print(f"Most used tool: {stats['most_used']}")
+
+print("\n=== Logged Solutions ===")
+for i, sol in enumerate(stats["solutions"], 1):
+    print(f"\n--- Solution {i} ---")
+    print(f"Complaint: {sol['complaint']}")
+    print(f"Solution: {sol['solution']}")

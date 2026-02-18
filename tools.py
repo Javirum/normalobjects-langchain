@@ -1,4 +1,7 @@
 from langchain.tools import tool
+from pydantic import BaseModel, Field
+from typing import Literal, Optional
+from enum import Enum
 
 @tool
 def consult_demogorgon(complaint: str) -> str:
@@ -102,12 +105,100 @@ def gather_party_wisdom(question: str) -> str:
     
     return "The party huddles together. Mike: 'This is a tough one.' Dustin: 'We need more information.' Lucas: 'Let's think about what we know.' Will: 'Maybe we should consult other sources?'"
 
+class PowerType(str, Enum):
+    TELEKINESIS = "telekinesis"
+    REMOTE_VIEWING = "remote_viewing"
+    MIND_CONTROL = "mind_control"
+    PORTAL_MANIPULATION = "portal_manipulation"
+    PSYCHIC_BLAST = "psychic_blast"
+
+class ElevenPowerInput(BaseModel):
+    """Input schema for consulting Eleven about her psychic powers."""
+    situation: str = Field(description="The situation or problem to address")
+    power_type: PowerType = Field(description="Which of Eleven's powers to use")
+    emotional_state: Literal["calm", "angry", "scared", "determined", "exhausted"] = Field(
+        description="Eleven's current emotional state, which affects power strength"
+    )
+    nosebleed_risk: bool = Field(
+        default=False,
+        description="Whether to push beyond safe limits (causes nosebleed but stronger results)"
+    )
+    target: Optional[str] = Field(
+        default=None,
+        description="Specific target for the power (person, creature, or location)"
+    )
+
+@tool(args_schema=ElevenPowerInput)
+def consult_eleven(situation: str, power_type: PowerType, emotional_state: str, nosebleed_risk: bool = False, target: Optional[str] = None) -> str:
+    """Consult Eleven (El) about using her psychic powers to solve a problem.
+
+    Eleven is a powerful psychic from Hawkins Lab. Her abilities are influenced
+    by her emotional state, and pushing too hard causes nosebleeds. She can use
+    telekinesis, remote viewing, mind control, portal manipulation, or psychic blasts.
+
+    Args:
+        situation: The situation or problem to address
+        power_type: Which of Eleven's powers to use
+        emotional_state: Eleven's current emotional state
+        nosebleed_risk: Whether to push beyond safe limits
+        target: Specific target for the power
+    """
+    power_multiplier = {
+        "calm": 1.0, "angry": 1.5, "scared": 0.5, "determined": 2.0, "exhausted": 0.3
+    }
+    strength = power_multiplier[emotional_state]
+    if nosebleed_risk:
+        strength *= 2.0
+
+    target_str = f" targeting '{target}'" if target else ""
+
+    power_responses = {
+        PowerType.TELEKINESIS: {
+            "weak": f"Eleven raises her hand but barely manages to rattle the objects nearby. The situation '{situation}'{target_str} requires more focus. She whispers: 'I need my friends.'",
+            "medium": f"Eleven extends her hand firmly. Objects fly across the room as she addresses '{situation}'{target_str}. Her nose starts to tingle. 'I can do this,' she says.",
+            "strong": f"Eleven SCREAMS, eyes locked on the problem. Everything not bolted down launches into the air. '{situation}'{target_str} doesn't stand a chance. Blood drips from her nose. 'No more,' she says quietly.",
+        },
+        PowerType.REMOTE_VIEWING: {
+            "weak": f"Eleven enters the dark void but the visions are blurry. She catches fragments about '{situation}'{target_str}: shadows, whispers, something moving. 'I can't see clearly,' she says.",
+            "medium": f"In the sensory deprivation tank, Eleven locates the source of '{situation}'{target_str}. She sees the Upside Down pulsing with activity. 'It's connected to the Mind Flayer,' she reports.",
+            "strong": f"Eleven plunges deep into the void. She sees EVERYTHING about '{situation}'{target_str} — past, present, and glimpses of the future. The Upside Down trembles at her presence. Her nose bleeds freely. 'I know what we need to do,' she says with certainty.",
+        },
+        PowerType.MIND_CONTROL: {
+            "weak": f"Eleven tries to reach out mentally to understand '{situation}'{target_str}, but the connection is faint. She picks up emotions: hunger, confusion, territorial instinct.",
+            "medium": f"Eleven establishes a psychic link related to '{situation}'{target_str}. She can sense intentions and influence behavior briefly. 'It's afraid too,' she realizes.",
+            "strong": f"Eleven takes full psychic control. Regarding '{situation}'{target_str}, she commands the situation with absolute authority. Blood streams from her nose. 'I am the monster they should fear,' she whispers.",
+        },
+        PowerType.PORTAL_MANIPULATION: {
+            "weak": f"Eleven feels the dimensional barrier around '{situation}'{target_str}. It's thin here. She can sense the Upside Down bleeding through but can't close it alone.",
+            "medium": f"Eleven places both hands against the rift related to '{situation}'{target_str}. The portal shudders, partially responding to her will. 'It's fighting back,' she warns.",
+            "strong": f"Eleven faces the portal head-on. With a raw scream, she bends the dimensional fabric around '{situation}'{target_str}. The gateway obeys her command — opening or closing at her will. Both nostrils bleed. 'Gate closed,' she says, then collapses.",
+        },
+        PowerType.PSYCHIC_BLAST: {
+            "weak": f"Eleven pushes out a wave of psychic energy at '{situation}'{target_str}. It's enough to stagger nearby creatures, but not enough to stop them.",
+            "medium": f"Eleven channels her anger about '{situation}'{target_str} into a focused psychic blast. Creatures are thrown back, walls crack. 'Stay away from my friends!'",
+            "strong": f"Eleven unleashes EVERYTHING. A devastating psychic shockwave erupts around '{situation}'{target_str}. The ground splits, creatures disintegrate, and the Upside Down itself recoils. Her nose, ears, and eyes bleed. She falls to her knees. 'Goodbye,' she whispers.",
+        },
+    }
+
+    if strength < 0.8:
+        intensity = "weak"
+    elif strength < 1.8:
+        intensity = "medium"
+    else:
+        intensity = "strong"
+
+    response = power_responses[power_type][intensity]
+
+    status = f"\n\n[Power Assessment: {power_type.value} at {intensity} intensity | Emotional state: {emotional_state} | Nosebleed risk: {'YES' if nosebleed_risk else 'no'}]"
+    return response + status
+
 # Create list of tools
 tools = [
     consult_demogorgon,
     check_hawkins_records,
     cast_interdimensional_spell,
-    gather_party_wisdom
+    gather_party_wisdom,
+    consult_eleven
 ]
 
 print(f"Created {len(tools)} creative tools:")
